@@ -75,12 +75,12 @@
       {
         "path": "Surge/domains/ai-cn.list",
         "resolver": "domestic",
-        "rules": 149
+        "rules": 159
       },
       {
         "path": "Surge/domains/ai.list",
         "resolver": "overseas",
-        "rules": 369
+        "rules": 380
       },
       {
         "path": "Surge/domains/paypal.list",
@@ -110,7 +110,7 @@
       {
         "path": "Surge/domains/apple.list",
         "resolver": "overseas",
-        "rules": 1580
+        "rules": 1425
       },
       {
         "path": "Surge/domains/google.list",
@@ -125,12 +125,12 @@
       {
         "path": "Surge/dns/mainland.list",
         "resolver": "domestic",
-        "rules": 7957
+        "rules": 8122
       },
       {
         "path": "Surge/domains/global.list",
         "resolver": "overseas",
-        "rules": 4638
+        "rules": 4640
       }
     ],
     "upstreams": {
@@ -150,19 +150,19 @@
       "path": "Surge/services/reject-drop.list",
       "placement": "after-custom-before-ai",
       "policy": "REJECT-DROP",
-      "rules": 32
+      "rules": 31
     },
     {
       "path": "Surge/services/reject.list",
       "placement": "after-custom-before-ai",
       "policy": "REJECT",
-      "rules": 374
+      "rules": 371
     },
     {
       "path": "Surge/services/reject-no-drop.list",
       "placement": "after-custom-before-ai",
       "policy": "REJECT-NO-DROP",
-      "rules": 46
+      "rules": 52
     },
     {
       "path": "Surge/services/wechat.list",
@@ -180,7 +180,7 @@
       "path": "Surge/services/speedtest.txt",
       "placement": "after-google-before-general",
       "policy": "Final",
-      "rules": 3494
+      "rules": 3528
     },
     {
       "path": "Surge/services/microsoft.list",
@@ -192,13 +192,13 @@
       "path": "Surge/services/reject-ip.list",
       "placement": "ip-supplements",
       "policy": "REJECT-DROP",
-      "rules": 784
+      "rules": 779
     },
     {
       "path": "Egern/services/reject.yaml",
       "placement": "after-custom-before-ai",
       "policy": "REJECT",
-      "rules": 6202
+      "rules": 7637
     },
     {
       "path": "Egern/services/wechat.yaml",
@@ -302,13 +302,13 @@
       "path": "domains/ai-cn",
       "phase": "domains",
       "policy": "Internal",
-      "rules": 149
+      "rules": 159
     },
     {
       "path": "domains/ai",
       "phase": "domains",
       "policy": "AI",
-      "rules": 369
+      "rules": 380
     },
     {
       "path": "domains/paypal",
@@ -344,7 +344,7 @@
       "path": "domains/apple",
       "phase": "domains",
       "policy": "Apple",
-      "rules": 1580
+      "rules": 1425
     },
     {
       "path": "domains/google",
@@ -362,19 +362,19 @@
       "path": "domains/internal",
       "phase": "domains",
       "policy": "Internal",
-      "rules": 7431
+      "rules": 7577
     },
     {
       "path": "domains/global",
       "phase": "domains",
       "policy": "Global",
-      "rules": 4638
+      "rules": 4640
     },
     {
       "path": "ip/ai",
       "phase": "ip",
       "policy": "AI",
-      "rules": 538
+      "rules": 591
     },
     {
       "path": "ip/telegram",
