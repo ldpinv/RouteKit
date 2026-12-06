@@ -1,6 +1,8 @@
 # RouteKit / ai-cn
 # Generated; edit Source/<category>.list. Sources and licenses: https://github.com/ldpinv/RouteKit
+DOMAIN,ai.youdao.com
 DOMAIN,ai.zhaomi.cn
+DOMAIN,aicloud-fe.ydstatic.com
 DOMAIN,api.hunyuan.cloud.tencent.com
 DOMAIN,api.minimax.io
 DOMAIN,ark.cn-beijing.volces.com
@@ -9,8 +11,12 @@ DOMAIN,cueme-api.quark.cn
 DOMAIN,dashscope.aliyuncs.com
 DOMAIN,ernie.baidu.com
 DOMAIN,hunyuan.tencentcloudapi.com
+DOMAIN,openapi.youdao.com
+DOMAIN,qanything.ai
+DOMAIN,qanything.youdao.com
 DOMAIN,qianfan.baidubce.com
 DOMAIN,qodercn-jb.oss-cn-hangzhou.aliyuncs.com
+DOMAIN,tokenplan.youdao.com
 DOMAIN-SUFFIX,ai-indeed.com
 DOMAIN-SUFFIX,aispeech.com
 DOMAIN-SUFFIX,antafu.com
@@ -24,6 +30,9 @@ DOMAIN-SUFFIX,building.fun
 DOMAIN-SUFFIX,butterfly-static.cn
 DOMAIN-SUFFIX,butterflyai.cn
 DOMAIN-SUFFIX,chatglm.cn
+DOMAIN-SUFFIX,chatterfly.cn
+DOMAIN-SUFFIX,chatterfly.tencent.com
+DOMAIN-SUFFIX,chatterflycdn.com
 DOMAIN-SUFFIX,clawhub-mirror.com
 DOMAIN-SUFFIX,codebuddy.cn
 DOMAIN-SUFFIX,coze-dns-01.com
@@ -134,6 +143,7 @@ DOMAIN-SUFFIX,trae.cn
 DOMAIN-SUFFIX,trae.com.cn
 DOMAIN-SUFFIX,trae.guru
 DOMAIN-SUFFIX,workbuddy.cn
+DOMAIN-SUFFIX,workbuddy.host
 DOMAIN-SUFFIX,xiaoaiassist.com
 DOMAIN-SUFFIX,xiaohuanxiong.com
 DOMAIN-SUFFIX,xiaomimimo.com
