@@ -12,11 +12,13 @@ permissions:
   contents: write
   pull-requests: write
   statuses: write
+  actions: write
 concurrency:
   group: routekit-upstream-sync
   cancel-in-progress: false
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,6 +40,7 @@ jobs:
       - run: python3 -m unittest discover -s .github -v
       - run: python3 .github/routekit.py check
       - name: Open or update the review branch
+        id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -56,16 +59,81 @@ jobs:
           fi
           git push --force-with-lease origin HEAD:refs/heads/automation/upstream
           head=$(git rev-parse HEAD)
+          {
+            echo "base=$base"
+            echo "head=$head"
+            echo "changed=true"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Audit data changes using trusted main code
+        id: audit
+        if: steps.candidate.outputs.changed == 'true'
+        env:
+          BASE: ${{ steps.candidate.outputs.base }}
+          HEAD: ${{ steps.candidate.outputs.head }}
+          ALLOW_LARGE: ${{ inputs.allow_large_change }}
+        run: |
+          args=()
+          if [ "$ALLOW_LARGE" = "true" ]; then args+=(--manual-only); fi
+          python3 .github/auto_audit.py --base-ref "$BASE" --head "$HEAD" "${args[@]}"
+          cat .cache/auto-audit.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the review and exact-commit statuses
+        if: steps.candidate.outputs.changed == 'true'
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.candidate.outputs.base }}
+          HEAD: ${{ steps.candidate.outputs.head }}
+          ELIGIBLE: ${{ steps.audit.outputs.eligible }}
+        run: |
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          python3 .github/review.py --base-ref "$base" --head "$head" --run-url "$run_url"
-          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$head" \
+          python3 .github/review.py --base-ref "$BASE" --head "$HEAD" --run-url "$run_url"
+          cat .cache/auto-audit.md >> .cache/update-pr.md
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD" \
             -f state=success -f context='RouteKit / generated rules' \
             -f description='生成、路由回归、双端一致性及确定性校验通过' \
             -f target_url="$run_url" --silent
+          state=failure
+          description='自动发布已拦截；请查看 PR 审核原因'
+          if [ "$ELIGIBLE" = "true" ]; then
+            state=success
+            description='数据来源、增删幅度、策略、DNS 及 IP 范围审核通过'
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD" \
+            -f state="$state" -f context='RouteKit / automatic review' \
+            -f description="$description" -f target_url="$run_url" --silent
           existing=$(gh pr list --head automation/upstream --base main --json number --jq '.[0].number // empty')
           if [ -z "$existing" ]; then
             gh pr create --base main --head automation/upstream --title '更新公开分流规则' --body-file .cache/update-pr.md
+            existing=$(gh pr list --head automation/upstream --base main --json number --jq '.[0].number')
           else
             gh pr edit "$existing" --body-file .cache/update-pr.md
           fi
+          echo "number=$existing" >> "$GITHUB_OUTPUT"
           cat .cache/update-pr.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fast-forward only the audited commit and dispatch main validation
+        if: steps.audit.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.candidate.outputs.base }}
+          HEAD: ${{ steps.candidate.outputs.head }}
+          PR_NUMBER: ${{ steps.review.outputs.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > .cache/pr-metadata.json
+          PYTHONPATH=.github python3 - <<'PY'
+          import json, os
+          from auto_audit import validate_candidate
+          validate_candidate(json.load(open('.cache/pr-metadata.json')),
+                             os.environ['BASE'], os.environ['HEAD'], os.environ['GITHUB_REPOSITORY'])
+          PY
+          git fetch origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          # HEAD has exactly BASE as its only parent. A concurrent main change
+          # makes this ordinary fast-forward push fail; never force main.
+          git push origin "$HEAD:refs/heads/main"
+          # Pushes made by GITHUB_TOKEN do not trigger push workflows. Explicit
+          # workflow_dispatch is supported and uses no personal access token.
+          gh workflow run check.yml --ref main
+          echo "已快进发布审核通过的提交；已触发 main 校验与公开链接核验。" >> "$GITHUB_STEP_SUMMARY"

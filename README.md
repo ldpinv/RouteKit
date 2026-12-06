@@ -29,7 +29,7 @@ DOMAIN-SUFFIX,example.ai
 
 `Source/reject.list` 维护人工屏蔽项；Bilibili PCDN 规则经已有的 `custom/reject` 入口先于普通 Bilibili 规则匹配。Surge 输出 `DOMAIN-WILDCARD`，Egern 输出带引号的 `domain_wildcard_set`。这些规则用于让播放器避开指定的 PCDN 候选源，实际速度和播放回退需在设备上验证；不屏蔽整个 `bilivideo.com` / `bilivideo.cn`。
 
-直接在 GitHub 编辑并提交 `Source/` 后，Workflow 校验并生成两端规则。上游每天 **02:23 UTC** 检查一次，通过 PR 更新，合并后生效；不自动合并。
+直接在 GitHub 编辑并提交 `Source/` 后，Workflow 校验并生成两端规则。上游每天 **02:23 UTC** 检查一次；2026-12-06 起，按用户授权启用有条件自动审核发布：常规更新通过全部校验后自动发布，异常变化留在 PR 等待人工处理。
 
 本地维护使用 Python 3.9+，无需安装依赖：
 
@@ -51,7 +51,13 @@ python3 .github/routekit.py pin
 
 同步任务完成构建、测试和校验后，会给生成提交附加绿色 **RouteKit / generated rules** 状态，并链接到对应运行。这个状态只证明该提交的产物通过检查，不代表实际节点连通性或设备测试。
 
-GitHub 当前会要求人工批准由 GITHUB_TOKEN 创建的 PR 工作流；看到 **Approve workflows to run** 时，点击批准后等待独立检查完成，再人工合并。这不是规则测试失败，不应通过自动批准或自动合并掩盖。规则检查任务只有只读权限，发布任务仅在 main 校验成功后运行。
+自动审核只运行 main 已审核的代码，读取候选 Git 对象，不执行候选中的代码。只允许既有上游锁文件、既有 domains / ip / services 产物、mainland DNS 域名列表及生成数量变化；上游地址、来源集合、授权许可、人工 Source / custom、DNS 绑定、脚本、模块和 Workflow 修改都转人工。
+
+每份列表的实际新增＋删除不超过原数量的 20% 且不超过 1000 条，删除不超过 10%；小列表分别允许 5 条增删、2 条删除。净数量不变也要检查替换量。已有域名策略归属丢失、与其他策略域名重叠、已知域名 DNS 国内外方向变化、IP 覆盖变化和复杂规则变更均拦截。新出现且未匹配旧业务／DNS 分类的普通域名允许按现有分类加入；这不等于设备业务已实测。`allow_large_change` 只生成待审 PR，不能放宽自动发布门槛。
+
+通过后，仅将审核过、以当前 main 为唯一父提交的数据提交快进发布；main 同时有其他更新时普通推送会拒绝，不强推。GitHub 会将包含该提交的上游 PR 识别为已合并。随后显式触发 main 校验及公开 URL 逐字节检查，处理 GITHUB_TOKEN 推送不会触发 push 工作流的限制。日常流程只使用仓库 GITHUB_TOKEN，不上传本机令牌。
+
+异常 PR 的 **RouteKit / automatic review** 显示拦截原因，与 **RouteKit / generated rules** 的构建结果分开。独立 PR 工作流若显示 **Approve workflows to run**，仍由人工决定；流程不会自动批准该提示或绕过分支保护。人工处理异常时，需审核原因并完成所需检查，不能仅因生成校验为绿就认定可发布。公开链接核验失败会使发布工作流失败并报告，不自动回退 main。
 
 ## 额外业务规则
 

@@ -46,3 +46,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Regenerate client rules'
           git push origin HEAD:main
+      - name: Verify published public rule URLs
+        run: python3 .github/verify_public.py
