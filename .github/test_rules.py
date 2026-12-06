@@ -268,13 +268,67 @@ class CompiledRules(unittest.TestCase):
             if output["format"] != "egern":
                 continue
             expected = set()
-            for source in output["sources"]:
-                expected.update(managed.flat_yaml(blobs[sources[source]["snapshot"]].decode()))
+            for source_id in output["sources"]:
+                source = sources[source_id]
+                text = blobs[source["snapshot"]].decode()
+                if source["format"] == "egern":
+                    expected.update(managed.flat_yaml(text))
+                elif source["format"] == "surge":
+                    expected.update(tuple(line.strip().split(",")) for line in text.splitlines()
+                                    if line.strip() and not line.lstrip().startswith(("#", ";", "//")))
+                elif source["format"] == "domainset":
+                    expected.update(("DOMAIN-SUFFIX", line.strip()[1:]) if line.strip().startswith(".")
+                                    else ("DOMAIN", line.strip()) for line in text.splitlines()
+                                    if line.strip() and not line.lstrip().startswith(("#", ";", "//")))
+                else:
+                    self.fail("Unreviewed native source format")
             actual = managed.flat_yaml(self.outputs[output["path"]].decode())
             self.assertEqual(actual, expected, output["path"])
 
+    def test_egern_new_service_policy_and_placement(self):
+        manifest = json.loads(self.outputs[".github/routing-order.json"])["managed_rules"]
+        entries = {row["path"]: row for row in manifest}
+        for service, policy in (("dingtalk", "DIRECT"), ("speedtest", "Final")):
+            row = entries[f"Egern/services/{service}.yaml"]
+            self.assertEqual(row["policy"], policy)
+            self.assertEqual(row["placement"], "after-google-before-general")
+            self.assertGreater(row["rules"], 0)
+            self.assertIn(b"no_resolve: true", self.outputs[row["path"]])
+
 
 class ReviewAndManagedRules(unittest.TestCase):
+    def test_native_domain_conversion_preserves_exact_and_suffix_boundaries(self):
+        expected = {("DOMAIN", "exact.example"), ("DOMAIN-SUFFIX", "suffix.example")}
+        for source, text in (({"format": "surge", "allowed_types": ["DOMAIN", "DOMAIN-SUFFIX"]},
+                              "# comment\nDOMAIN,exact.example\nDOMAIN-SUFFIX,suffix.example\n"),
+                             ({"format": "domainset"}, "exact.example\n.suffix.example\nexact.example\n")):
+            actual = managed.native_source_rows(source, text)
+            self.assertEqual(actual, expected)
+            rendered = managed.render_flat_yaml(actual, "# generated")
+            self.assertEqual(managed.flat_yaml(rendered.decode()), expected)
+            self.assertTrue(rk.domain_match(rk.Rule("DOMAIN-SUFFIX", "suffix.example"), "api.suffix.example"))
+            self.assertFalse(rk.domain_match(rk.Rule("DOMAIN", "exact.example"), "api.exact.example"))
+
+    def test_native_conversion_rejects_parameters_complex_rules_and_globs(self):
+        source = {"format": "surge", "allowed_types": ["DOMAIN", "IP-CIDR", "AND"]}
+        for row in ("DOMAIN,example.org,DIRECT", "DOMAIN,example.org,extended-matching",
+                    "IP-CIDR,203.0.113.0/24", "AND,((PROTOCOL,UDP),(DOMAIN,example.org))"):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                managed.native_source_rows(source, row)
+        for row in ("*.example.org", ".", "example.org,Proxy", "https://example.org", ""):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                managed.native_source_rows({"format": "domainset"}, row)
+
+    def test_native_and_surge_outputs_follow_the_same_pinned_update(self):
+        source = {"id": "service", "format": "surge", "snapshot": "vendor/service", "allowed_types": ["DOMAIN", "DOMAIN-SUFFIX"]}
+        config = {"managed_sources": [source], "managed_outputs": [
+            {"path": "Surge/services/test.list", "format": "surge", "sources": ["service"], "policy": "DIRECT", "placement": "after-google-before-general"},
+            {"path": "Egern/services/test.yaml", "format": "egern", "sources": ["service"], "policy": "DIRECT", "placement": "after-google-before-general"}]}
+        for domain in ("old.example", "new.example"):
+            outputs, _, _ = managed.compile_compat(config, {"vendor/service": f"DOMAIN-SUFFIX,{domain}\n".encode()})
+            self.assertEqual(managed.flat_yaml(outputs["Egern/services/test.yaml"].decode()), {("DOMAIN-SUFFIX", domain)})
+            self.assertIn(f"DOMAIN-SUFFIX,{domain}".encode(), outputs["Surge/services/test.list"])
+
     def test_changed_lock_refetches_stale_cache_and_checks_new_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); (root / ".github").mkdir(); (root / ".cache/vendor/test").mkdir(parents=True)

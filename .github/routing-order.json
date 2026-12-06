@@ -207,6 +207,18 @@
       "rules": 332
     },
     {
+      "path": "Egern/services/dingtalk.yaml",
+      "placement": "after-google-before-general",
+      "policy": "DIRECT",
+      "rules": 11
+    },
+    {
+      "path": "Egern/services/speedtest.yaml",
+      "placement": "after-google-before-general",
+      "policy": "Final",
+      "rules": 3531
+    },
+    {
       "path": "Egern/services/microsoft.yaml",
       "placement": "after-google-before-general",
       "policy": "Global",
