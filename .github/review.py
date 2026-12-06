@@ -82,8 +82,8 @@ def markdown(report, base, head, run_url=None):
     if run_url:
         lines += [f"本提交已在[同步任务]({run_url})中通过生成、回归测试、双端格式和确定性校验。",
                   "PR 的绿色 `RouteKit / generated rules` 状态对应此提交；它不等于设备连通性实测。", "",
-                  "GitHub 可能另显示 **Approve workflows to run**：这是 GITHUB_TOKEN 创建 PR 的审批机制。",
-                  "如需运行独立的 PR 构建，先批准工作流并等待通过，再人工合并。不会自动批准或合并。", ""]
+                  "常规上游更新还需通过下方自动发布审核；异常变化保留 PR，转人工处理。",
+                  "独立 PR 工作流如显示 **Approve workflows to run**，仍由人工决定；自动流程不批准该提示，也不绕过分支保护。", ""]
     if changes:
         lines += ["| 规则文件 | 策略 | 原数量 → 新数量 | 新增 | 删除 |", "| --- | --- | ---: | ---: | ---: |"]
         lines += [f"| `{item['path']}` | {item['policy']} | {item['before']} → {item['after']} | {len(item['added'])} | {len(item['removed'])} |" for item in changes]
