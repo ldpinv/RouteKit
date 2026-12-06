@@ -13,3 +13,5 @@
 - Use `.github/review.py` to describe additions, deletions, ownership candidates and DNS changes. Unchanged counts are not proof of unchanged routing. Detailed reports remain in `.cache/`.
 
 - 2026-12-06: Egern native dingtalk / speedtest services reuse the pinned Surge/domainset inputs. Preserve DOMAIN versus DOMAIN-SUFFIX boundaries; reject unsupported options, globs and complex rules rather than guessing. Keep their DIRECT / Final placement after Google and before general rules, and retain the existing single native Egern ad collection. No workflow or automatic-audit thresholds change.
+
+- 2026-12-06 ad simplification: retain one client-specific services/reject plus custom/reject; keep legacy Surge reject-drop/no-drop/IP outputs available for URL compatibility. Reviewed exact-rule exclusions in managed_outputs require REJECT and a reason. Native ad domain compaction only removes entries completely covered by another suffix in the same OR set; preserve non-domain conditions. Keep Juejin reachable and existing Statsig AI endpoints outside generic ad blocking. Do not change core classification, DNS or automatic publication gates.

@@ -283,7 +283,31 @@ class CompiledRules(unittest.TestCase):
                 else:
                     self.fail("Unreviewed native source format")
             actual = managed.flat_yaml(self.outputs[output["path"]].decode())
-            self.assertEqual(actual, expected, output["path"])
+            excluded = {tuple(item["rule"].split(",")) for item in output.get("exclude_rules", [])}
+            self.assertTrue(actual <= expected, output["path"])
+            self.assertFalse(actual & excluded, output["path"])
+            for kind, value in expected - actual - excluded:
+                self.assertTrue(output.get("compact_domains"), output["path"])
+                self.assertIn(kind, {"DOMAIN", "DOMAIN-SUFFIX"})
+                # Independently prove a retained suffix covers the entire removed entry.
+                self.assertTrue(any(k == "DOMAIN-SUFFIX" and
+                                    (value.lower().endswith("." + v.lower()) or
+                                     kind == "DOMAIN" and value.lower() == v.lower())
+                                    for k, v in actual), (output["path"], kind, value))
+
+    def test_ad_exclusions_preserve_business_hosts(self):
+        checks = {
+            "Surge/services/reject.list": ["juejin.cn", "www.juejin.cn", "api.juejin.im"],
+            "Egern/services/reject.yaml": ["api.statsig.com", "statsigapi.net"],
+        }
+        for path, hosts in checks.items():
+            text = self.outputs[path].decode()
+            rows = managed.flat_yaml(text) if path.endswith(".yaml") else {tuple(l.split(",")[:2]) for l in text.splitlines() if l and not l.startswith("#")}
+            for host in hosts:
+                self.assertFalse(any(kind in {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-WILDCARD"} and
+                                     rk.domain_match(rk.Rule(kind, value), host) or
+                                     kind == "DOMAIN-KEYWORD" and value in host for kind, value in rows), (path, host))
+        self.assertIn(("DOMAIN-SUFFIX", "doubleclick.net"), managed.flat_yaml(self.outputs["Egern/services/reject.yaml"].decode()))
 
     def test_egern_new_service_policy_and_placement(self):
         manifest = json.loads(self.outputs[".github/routing-order.json"])["managed_rules"]
@@ -297,6 +321,36 @@ class CompiledRules(unittest.TestCase):
 
 
 class ReviewAndManagedRules(unittest.TestCase):
+    def test_ad_compaction_preserves_boundaries_and_non_domain_conditions(self):
+        rows = {("DOMAIN-SUFFIX", "example.com"), ("DOMAIN", "example.com"),
+                ("DOMAIN", "a.example.com"), ("DOMAIN-SUFFIX", "sub.example.com"),
+                ("DOMAIN", "notexample.com"), ("DOMAIN", "example.com.evil.test"),
+                ("DOMAIN-KEYWORD", "telemetry"), ("IP-CIDR", "203.0.113.0/24")}
+        actual = managed.compact_native_ad_domains(rows)
+        self.assertEqual(actual, rows - {("DOMAIN", "example.com"), ("DOMAIN", "a.example.com"),
+                                        ("DOMAIN-SUFFIX", "sub.example.com")})
+        self.assertEqual(managed.compact_native_ad_domains(actual), actual)
+
+    def test_ad_exclusions_reject_broad_or_unreviewed_input(self):
+        for spec in (
+            {"policy": "DIRECT", "exclude_rules": [{"rule": "DOMAIN,a.test", "reason": "reviewed"}]},
+            {"policy": "REJECT", "exclude_rules": [{"rule": "DOMAIN,a.test"}]},
+            {"policy": "REJECT", "exclude_rules": [{"rule": "DOMAIN-WILDCARD,*.test", "reason": "reviewed"}]},
+            {"policy": "REJECT", "exclude_rules": [{"rule": "DOMAIN,a.test,extended-matching", "reason": "reviewed"}]},
+        ):
+            with self.subTest(spec=spec), self.assertRaises(ValueError):
+                managed.ad_exclusions(spec)
+
+    def test_ad_exclusions_survive_a_pinned_source_refresh(self):
+        source = {"id": "ads", "snapshot": "vendor/ads", "format": "egern"}
+        output = {"path": "Egern/services/test.yaml", "format": "egern", "sources": ["ads"],
+                  "policy": "REJECT", "placement": "after-custom-before-ai", "compact_domains": True,
+                  "exclude_rules": [{"rule": "DOMAIN,api.statsig.com", "reason": "configuration API"}]}
+        for domain in ("old-ad.example", "new-ad.example"):
+            blobs = {"vendor/ads": f'domain_set:\n  - api.statsig.com\n  - {domain}\n'.encode()}
+            out, _, _ = managed.compile_compat({"managed_sources": [source], "managed_outputs": [output]}, blobs)
+            self.assertEqual(managed.flat_yaml(out[output["path"]].decode()), {("DOMAIN", domain)})
+
     def test_native_domain_conversion_preserves_exact_and_suffix_boundaries(self):
         expected = {("DOMAIN", "exact.example"), ("DOMAIN-SUFFIX", "suffix.example")}
         for source, text in (({"format": "surge", "allowed_types": ["DOMAIN", "DOMAIN-SUFFIX"]},
