@@ -98,6 +98,47 @@ def render_flat_yaml(rows, header):
     return ("\n".join(lines) + "\n").encode()
 
 
+def domainset_rows(text):
+    rows = []
+    for row in text.splitlines():
+        row = row.strip()
+        if row and not row.startswith(("#", ";", "//")):
+            if not re.fullmatch(r"\.?[a-zA-Z0-9_.*?-]+", row):
+                raise ValueError("Invalid managed domainset")
+            rows.append(row)
+    return rows
+
+
+def native_source_rows(source, text):
+    """Convert reviewed domain-only inputs; never guess non-native rule semantics."""
+    fmt = source["format"]
+    if fmt == "egern":
+        return flat_yaml(text)
+    if fmt == "domainset":
+        result = set()
+        for row in domainset_rows(text):
+            # DOMAIN-SET's leading dot is a suffix boundary, not a wildcard.
+            # New glob syntax requires separate review rather than broadening it.
+            if "*" in row or "?" in row:
+                raise ValueError("Native domainset wildcards require explicit review")
+            value = row[1:] if row.startswith(".") else row
+            if not re.fullmatch(r"(?:[a-zA-Z0-9_-]+\.)*[a-zA-Z0-9_-]+", value):
+                raise ValueError("Invalid native domainset value")
+            result.add(("DOMAIN-SUFFIX" if row.startswith(".") else "DOMAIN", value))
+        if not result:
+            raise ValueError("Empty native domainset")
+        return result
+    if fmt == "surge":
+        result = set()
+        for row in surge_rows(text, source["allowed_types"]):
+            parts = row.split(",")
+            if len(parts) != 2 or parts[0] not in {"DOMAIN", "DOMAIN-SUFFIX"}:
+                raise ValueError("Native conversion only accepts reviewed plain domain rules")
+            result.add(tuple(parts))
+        return result
+    raise ValueError("Unsupported native source format")
+
+
 def compile_compat(config, blobs):
     outputs, stats, manifest = {}, {}, []
     sources = {source["id"]: source for source in config.get("managed_sources", [])}
@@ -111,19 +152,12 @@ def compile_compat(config, blobs):
             source = sources[source_id]
             text = blobs[source["snapshot"]].decode("utf-8-sig")
             if fmt == "egern":
-                if source["format"] != "egern":
-                    raise ValueError("Native Egern source expected")
                 try:
-                    native.update(flat_yaml(text))
+                    native.update(native_source_rows(source, text))
                 except ValueError as error:
                     raise ValueError(source_id + ": " + str(error)) from error
             elif fmt == "domainset":
-                for row in text.splitlines():
-                    row = row.strip()
-                    if row and not row.startswith(("#", ";", "//")):
-                        if not re.fullmatch(r"\.?[a-zA-Z0-9_.*?-]+", row):
-                            raise ValueError("Invalid managed domainset")
-                        rows.append(row)
+                rows.extend(domainset_rows(text))
             elif fmt == "surge":
                 rows.extend(surge_rows(text, source["allowed_types"]))
             else:

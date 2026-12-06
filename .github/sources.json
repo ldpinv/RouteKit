@@ -847,6 +847,24 @@
       "placement": "after-google-before-general"
     },
     {
+      "path": "Egern/services/dingtalk.yaml",
+      "format": "egern",
+      "sources": [
+        "blackmatrix-dingtalk"
+      ],
+      "policy": "DIRECT",
+      "placement": "after-google-before-general"
+    },
+    {
+      "path": "Egern/services/speedtest.yaml",
+      "format": "egern",
+      "sources": [
+        "sukka-speedtest"
+      ],
+      "policy": "Final",
+      "placement": "after-google-before-general"
+    },
+    {
       "path": "Egern/services/microsoft.yaml",
       "format": "egern",
       "sources": [
