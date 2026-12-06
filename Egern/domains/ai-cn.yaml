@@ -2,7 +2,9 @@
 # Generated; edit Source/<category>.list. Sources and licenses: https://github.com/ldpinv/RouteKit
 no_resolve: true
 domain_set:
+  - "ai.youdao.com"
   - "ai.zhaomi.cn"
+  - "aicloud-fe.ydstatic.com"
   - "api.hunyuan.cloud.tencent.com"
   - "api.minimax.io"
   - "ark.cn-beijing.volces.com"
@@ -11,8 +13,12 @@ domain_set:
   - "dashscope.aliyuncs.com"
   - "ernie.baidu.com"
   - "hunyuan.tencentcloudapi.com"
+  - "openapi.youdao.com"
+  - "qanything.ai"
+  - "qanything.youdao.com"
   - "qianfan.baidubce.com"
   - "qodercn-jb.oss-cn-hangzhou.aliyuncs.com"
+  - "tokenplan.youdao.com"
 domain_suffix_set:
   - "ai-indeed.com"
   - "aispeech.com"
@@ -27,6 +33,9 @@ domain_suffix_set:
   - "butterfly-static.cn"
   - "butterflyai.cn"
   - "chatglm.cn"
+  - "chatterfly.cn"
+  - "chatterfly.tencent.com"
+  - "chatterflycdn.com"
   - "clawhub-mirror.com"
   - "codebuddy.cn"
   - "coze-dns-01.com"
@@ -137,6 +146,7 @@ domain_suffix_set:
   - "trae.com.cn"
   - "trae.guru"
   - "workbuddy.cn"
+  - "workbuddy.host"
   - "xiaoaiassist.com"
   - "xiaohuanxiong.com"
   - "xiaomimimo.com"
