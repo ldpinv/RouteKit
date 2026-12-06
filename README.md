@@ -63,7 +63,7 @@ python3 .github/routekit.py pin
 
 `Surge/services/` 和 `Egern/services/` 统一管理原配置额外引用的 Microsoft、微信、广告等规则，来源与生成关系见 `.github/sources.json` 的 `managed_sources` / `managed_outputs`。它们固定到提交及 SHA256，跟随同一 PR 更新。
 
-Egern Microsoft 取两份原有公开列表的并集再去重，保留独有条目；Surge 合并原有 Microsoft / Microsoft CDN 列表。Egern 钉钉与测速由 Surge 已锁定的同一上游生成原生 YAML，分别保留精确域名和后缀边界；新增复杂规则或通配符时停止转换、等待人工审核。微信和广告保留两端原本的格式及处理差异；Egern 仅保留现有原生广告集合，不重复叠加 Surge 的多层广告列表。不同客户端的 services 文件不承诺逐条相同。
+Egern Microsoft 取两份原有公开列表的并集再去重，保留独有条目；Surge 合并原有 Microsoft / Microsoft CDN 列表。Egern 钉钉与测速由 Surge 已锁定的同一上游生成原生 YAML，分别保留精确域名和后缀边界；新增复杂规则或通配符时停止转换、等待人工审核。微信保留两端原本的格式及处理差异。建议两端仅接入各自的一份 services/reject 主集合，再保留 custom/reject 人工屏蔽；Surge 可省略 reject-drop / reject-no-drop / reject-ip，旧产物仍保留兼容既有 URL。Egern 原生广告集合仅删除被同集合后缀完全覆盖的冗余域名，IP、关键字等条件不变。经审核的少量误伤规则通过 managed_outputs.exclude_rules（规则与理由）持续排除，后续同步不会重新引入；不整体把 AI、微信或国内集合移到广告前。不同客户端的 services 文件不承诺逐条相同。
 
 services 仍放在原配置对应的位置：广告在 custom 之后、AI 之前；微信、钉钉、测速、Microsoft 在 Google 之后、通用分类之前；IP 广告补充在末尾 IP 区域。它们不新增本地策略组。Surge 的 `speedtest.txt` 是 DOMAIN-SET，其余 `.list` 使用 RULE-SET。单独有来源许可约束的 Sukka 国内 IP 文件仍保留外部引用，本轮没有复制它。
 

@@ -139,6 +139,36 @@ def native_source_rows(source, text):
     raise ValueError("Unsupported native source format")
 
 
+def ad_exclusions(spec):
+    """Only reviewed exact/suffix rules may be excluded from a REJECT output."""
+    exclusions = set()
+    for item in spec.get("exclude_rules", []):
+        if spec["policy"] != "REJECT" or not isinstance(item, dict) or not item.get("reason", "").strip():
+            raise ValueError("Ad exclusions require REJECT and a review reason")
+        parts = item.get("rule", "").split(",")
+        if len(parts) != 2 or parts[0] not in {"DOMAIN", "DOMAIN-SUFFIX"} or not re.fullmatch(r"(?:[a-z0-9_-]+\.)*[a-z0-9_-]+", parts[1]):
+            raise ValueError("Ad exclusions only accept plain exact/suffix domains")
+        rule = tuple(parts)
+        if rule in exclusions:
+            raise ValueError("Duplicate ad exclusion")
+        exclusions.add(rule)
+    return exclusions
+
+
+def compact_native_ad_domains(rows):
+    """Remove only domain entries fully covered by another suffix in this OR set."""
+    suffixes = {v.lower() for k, v in rows if k == "DOMAIN-SUFFIX"}
+    result = set()
+    for kind, value in rows:
+        if kind in {"DOMAIN", "DOMAIN-SUFFIX"}:
+            parts = value.lower().split(".")
+            first = 0 if kind == "DOMAIN" else 1
+            if any(".".join(parts[i:]) in suffixes for i in range(first, len(parts))):
+                continue
+        result.add((kind, value))
+    return result
+
+
 def compile_compat(config, blobs):
     outputs, stats, manifest = {}, {}, []
     sources = {source["id"]: source for source in config.get("managed_sources", [])}
@@ -162,11 +192,20 @@ def compile_compat(config, blobs):
                 rows.extend(surge_rows(text, source["allowed_types"]))
             else:
                 raise ValueError("Unknown managed output format")
+        exclusions = ad_exclusions(spec)
+        compact = spec.get("compact_domains", False)
+        if type(compact) is not bool or compact and (fmt != "egern" or spec["policy"] != "REJECT"):
+            raise ValueError("Domain compaction is only supported for native Egern REJECT")
+        if exclusions and fmt not in {"egern", "surge"}:
+            raise ValueError("Unsupported ad exclusion output format")
         if fmt == "egern":
+            native.difference_update(exclusions)
+            if compact:
+                native = compact_native_ad_domains(native)
             outputs[path] = render_flat_yaml(native, header)
             count = len(native)
         else:
-            rows = list(dict.fromkeys(rows))
+            rows = [row for row in dict.fromkeys(rows) if tuple(row.split(",")) not in exclusions]
             outputs[path] = (header + "\n".join(rows) + "\n").encode()
             count = len(rows)
         if not count:

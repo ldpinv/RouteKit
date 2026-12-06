@@ -771,7 +771,17 @@
         "sukka-reject"
       ],
       "policy": "REJECT",
-      "placement": "after-custom-before-ai"
+      "placement": "after-custom-before-ai",
+      "exclude_rules": [
+        {
+          "rule": "DOMAIN-SUFFIX,juejin.cn",
+          "reason": "Keep the complete Juejin developer site reachable through the existing Internal category."
+        },
+        {
+          "rule": "DOMAIN-SUFFIX,juejin.im",
+          "reason": "Keep the complete Juejin developer site reachable through the existing Internal category."
+        }
+      ]
     },
     {
       "path": "Surge/services/reject-no-drop.list",
@@ -835,7 +845,18 @@
         "repcz-reject"
       ],
       "policy": "REJECT",
-      "placement": "after-custom-before-ai"
+      "placement": "after-custom-before-ai",
+      "exclude_rules": [
+        {
+          "rule": "DOMAIN,api.statsig.com",
+          "reason": "This existing AI endpoint is also used for feature/configuration delivery; preserve the existing AI route instead of treating all access as advertising."
+        },
+        {
+          "rule": "DOMAIN,statsigapi.net",
+          "reason": "This existing AI endpoint is also used for feature/configuration delivery; preserve the existing AI route instead of treating all access as advertising."
+        }
+      ],
+      "compact_domains": true
     },
     {
       "path": "Egern/services/wechat.yaml",
