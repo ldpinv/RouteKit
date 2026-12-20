@@ -9,6 +9,10 @@ compat_arguments_desc: "po0_tokens 填 po0 令牌，多个用逗号分隔，可�
 
 rules:
   - ip_cidr:
+      match: 43.142.1.200/32
+      policy: DIRECT
+      no_resolve: true
+  - ip_cidr:
       match: 124.221.69.228/32
       policy: DIRECT
       no_resolve: true
